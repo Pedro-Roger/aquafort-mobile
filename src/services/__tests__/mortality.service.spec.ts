@@ -1,8 +1,9 @@
-import { isRecordedAtTooFarInFuture, saveOfflineMortality } from '../mortality.service';
+import { isRecordedAtTooFarInFuture, listLocalMortality, saveOfflineMortality } from '../mortality.service';
 
 jest.mock('../../database/repositories/outbox.repository', () => ({
   outboxRepository: {
     enqueue: jest.fn().mockResolvedValue(undefined),
+    findAll: jest.fn().mockResolvedValue([]),
   },
 }));
 jest.mock('../api', () => ({
@@ -148,5 +149,21 @@ describe('isRecordedAtTooFarInFuture', () => {
   it('rejects a timestamp past the 5 min tolerance', () => {
     const recordedAt = new Date(now.getTime() + 6 * 60 * 1000);
     expect(isRecordedAtTooFarInFuture(recordedAt, now)).toBe(true);
+  });
+
+  it('lists only mortality records from the outbox, newest first, with sync status (T3.4)', async () => {
+    (outboxRepository.findAll as jest.Mock).mockResolvedValue([
+      { clientId: 'a', entity: 'mortality', status: 'synced', measuredAt: '2026-08-14T08:00:00.000Z',
+        payload: { pondId: 'pond-1', quantity: 3, recordedAt: '2026-08-14T08:00:00.000Z', responsibleId: 'u1' } },
+      { clientId: 'b', entity: 'feeding/express', status: 'pending', measuredAt: '2026-08-14T10:00:00.000Z',
+        payload: { pondId: 'pond-1', feedKg: 10 } },
+      { clientId: 'c', entity: 'mortality', status: 'pending', measuredAt: '2026-08-14T09:00:00.000Z',
+        payload: { pondId: 'pond-2', quantity: 7, recordedAt: '2026-08-14T09:00:00.000Z', responsibleId: 'u1', cause: 'estresse' } },
+    ]);
+
+    const items = await listLocalMortality();
+
+    expect(items.map((i) => i.clientId)).toEqual(['c', 'a']);
+    expect(items[0]).toMatchObject({ pondId: 'pond-2', quantity: 7, status: 'pending', cause: 'estresse' });
   });
 });

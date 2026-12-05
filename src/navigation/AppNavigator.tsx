@@ -15,6 +15,7 @@ import { LoginScreen } from '../screens/LoginScreen';
 import { WaterQualityListScreen } from '../screens/water-quality/WaterQualityListScreen';
 import { FeedingListScreen } from '../screens/feeding/FeedingListScreen';
 import { BiometricListScreen } from '../screens/biometrics/BiometricListScreen';
+import { MortalityListScreen } from '../screens/mortality/MortalityListScreen';
 import { SyncStatusScreen } from '../screens/sync/SyncStatusScreen';
 
 // Drawer screens
@@ -35,6 +36,7 @@ export type TabParamList = {
   WaterQuality: undefined;
   Feeding: undefined;
   Biometrics: undefined;
+  Mortality: undefined;
   Sync: undefined;
 };
 
@@ -112,6 +114,14 @@ function TabNavigator() {
           tabBarIcon: ({ focused, color }: { focused: boolean; color: string }) => (
             <Icon name="scale" size={24} color={color} />
           ),
+        }}
+      />
+      <Tab.Screen
+        name="Mortality"
+        component={MortalityListScreen}
+        options={{
+          title: 'Mortalidade',
+          tabBarIcon: ({ color }: { color: string }) => <Icon name="skull-outline" size={24} color={color} />,
         }}
       />
       <Tab.Screen

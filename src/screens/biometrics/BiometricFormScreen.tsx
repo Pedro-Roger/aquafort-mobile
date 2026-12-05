@@ -22,7 +22,7 @@ import { ResponsibleSelector } from '../../components/ResponsibleSelector';
 import { useAuth } from '../../hooks/useAuth';
 import { useSync } from '../../hooks/useSync';
 import { isMeasuredAtTooFarInFuture, saveOfflineBiometric } from '../../services/biometric.service';
-import { isBercarioPondType, resolveAverageWeightGInput, plPerGramToAverageWeightG } from '../../utils/plPerGram';
+import { isBercarioPondType, resolveAverageWeightGInput } from '../../utils/plPerGram';
 import type { RootStackParamList } from '../../navigation/AppNavigator';
 import type { Pond, Cycle, User } from '../../types';
 
@@ -85,14 +85,7 @@ export function BiometricFormScreen() {
     async (data: FormData, resp: { id: string; name: string }, measuredAt: Date) => {
       setSaving(true);
       try {
-        let averageWeightG: number;
-        if (isBercario && !useWeightDirect) {
-          // PL/grama mode: convert to avg_weight_g
-          averageWeightG = plPerGramToAverageWeightG(data.averageWeightG);
-        } else {
-          // Peso direto mode (or non-bercario): use value as-is
-          averageWeightG = data.averageWeightG;
-        }
+        const averageWeightG = resolveAverageWeightGInput(data.averageWeightG, selectedPond?.type, useWeightDirect);
 
         await saveOfflineBiometric({
           cycleId: selectedCycle!.id,
@@ -113,7 +106,7 @@ export function BiometricFormScreen() {
         setSaving(false);
       }
     },
-    [selectedCycle, selectedPond, syncNow, navigation, isBercario, useWeightDirect],
+    [selectedCycle, selectedPond, syncNow, navigation, useWeightDirect],
   );
 
   const onSubmit = useCallback(

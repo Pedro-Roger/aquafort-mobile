@@ -28,6 +28,11 @@ export function isBercarioPondType(pondType?: string | null): boolean {
  * bercario cycle and converts it to `avg_weight_g` (RN-09) before it ever
  * reaches the offline payload; every other pond type is a no-op.
  */
-export function resolveAverageWeightGInput(rawValue: number, pondType?: string | null): number {
-  return isBercarioPondType(pondType) ? plPerGramToAverageWeightG(rawValue) : rawValue;
+export function resolveAverageWeightGInput(
+  rawValue: number,
+  pondType?: string | null,
+  /** Bercario only: operator toggled the field to "Peso médio (g)". */
+  weightDirect = false,
+): number {
+  return isBercarioPondType(pondType) && !weightDirect ? plPerGramToAverageWeightG(rawValue) : rawValue;
 }

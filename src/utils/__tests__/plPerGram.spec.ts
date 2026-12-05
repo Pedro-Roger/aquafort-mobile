@@ -65,4 +65,8 @@ describe('resolveAverageWeightGInput (RF-10/RF-11)', () => {
   it('leaves the raw field value untouched when the pond type is unknown', () => {
     expect(resolveAverageWeightGInput(12.5, undefined)).toBe(12.5);
   });
+
+  it('keeps the raw value for a bercario cycle when the operator toggled to "Peso médio (g)"', () => {
+    expect(resolveAverageWeightGInput(0.004, 'BERCARIO', true)).toBe(0.004);
+  });
 });

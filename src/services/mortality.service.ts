@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { outboxRepository } from '../database/repositories/outbox.repository';
 import { generateUUID } from '../utils/uuid';
 import { getActiveFarmId } from './api';
+import type { OutboxItem } from '../types';
 
 /**
  * Mortality feeds the survival math the whole cycle depends on (current
@@ -78,4 +79,40 @@ export async function saveOfflineMortality(payload: MortalityOfflinePayload): Pr
   });
 
   return clientId;
+}
+
+export interface LocalMortalityRecord {
+  clientId: string;
+  pondId: string;
+  quantity: number;
+  recordedAt: string;
+  cause?: string;
+  observation?: string;
+  responsibleId: string;
+  status: OutboxItem['status'];
+}
+
+/**
+ * Mortality recorded on this phone (pending, synced or failed), newest first.
+ * Read from the outbox so the list works offline.
+ * shortcut: shows only what this phone recorded, not other devices' records; pull from the API if the farm asks for that.
+ */
+export async function listLocalMortality(): Promise<LocalMortalityRecord[]> {
+  const items = await outboxRepository.findAll();
+  return items
+    .filter((item) => item.entity === MORTALITY_ENTITY)
+    .map((item) => {
+      const p = item.payload as Omit<LocalMortalityRecord, 'clientId' | 'status'>;
+      return {
+        clientId: item.clientId,
+        pondId: p.pondId,
+        quantity: p.quantity,
+        recordedAt: p.recordedAt,
+        cause: p.cause,
+        observation: p.observation,
+        responsibleId: p.responsibleId,
+        status: item.status,
+      };
+    })
+    .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
 }
